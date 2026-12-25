@@ -1,0 +1,181 @@
+/* ============================================================
+   KULAKAN PAGE
+   ============================================================ */
+
+#kulakanRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kulakan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kulakan-header h2 {
+  font-size: 1.25rem;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.kulakan-count {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.kulakan-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kulakan-filters input[type="search"] {
+  padding: 10px 14px;
+}
+
+.kulakan-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .kulakan-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .kulakan-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Card */
+.kulakan-card {
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+}
+
+.kulakan-card.is-checked {
+  background: var(--surface-2);
+  opacity: 0.75;
+}
+
+.kulakan-card.is-checked .kulakan-nama {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.kulakan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.kulakan-nama {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.kulakan-jumlah {
+  font-size: 0.875rem;
+  color: var(--primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kulakan-deskripsi {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.kulakan-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.kulakan-actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.kulakan-actions .btn-small {
+  flex: 1;
+  justify-content: center;
+}
+
+.kulakan-check-btn {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  flex: 1;
+  transition: all var(--t-fast);
+}
+
+.kulakan-check-btn:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.kulakan-check-btn.is-checked {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.kulakan-check-btn.is-checked:hover {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+  opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+  .kulakan-header h2 { font-size: 1.125rem; }
+  .kulakan-actions {
+    flex-wrap: wrap;
+  }
+  .kulakan-check-btn {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .kulakan-actions .btn-small {
+    flex: 1;
+  }
+}

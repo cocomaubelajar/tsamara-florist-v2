@@ -1,0 +1,252 @@
+/* ============================================================
+   LAYOUT — Liquid Glass Floating Header, Dock & Sidebar
+   ============================================================ */
+
+/* ---------- APP BAR (Frosted Glass) ---------- */
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: calc(var(--app-bar-h) + var(--safe-top));
+  padding: var(--safe-top) 14px 0;
+  background: var(--surface-strong);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  backdrop-filter: var(--glass-blur-heavy);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 6px 24px rgba(15, 36, 28, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-bar-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-bar-brand .icon-slot {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--primary) 0%, #249166 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px var(--primary-glow);
+}
+
+.app-bar-brand-text span { color: var(--primary); }
+
+.app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.desktop-only { display: none !important; }
+.desktop-nav-shift { display: none !important; }
+
+/* ---------- MOBILE FLOATING LIQUID GLASS DOCK ---------- */
+.app-nav {
+  position: fixed;
+  bottom: calc(10px + var(--safe-bottom));
+  left: 10px;
+  right: 10px;
+  max-width: 480px;
+  margin: 0 auto;
+  z-index: 90;
+  background: var(--surface-strong);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  box-shadow: 0 14px 36px rgba(15, 36, 28, 0.16), var(--glass-highlight);
+  padding: 5px 6px;
+}
+
+.nav-inner {
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border-radius: var(--r-full);
+  color: var(--text-secondary);
+  font-size: 0.65rem;
+  font-weight: 600;
+  position: relative;
+  transition: all var(--t-fast);
+}
+
+.nav-btn:active { transform: scale(0.95); }
+
+.nav-btn.active {
+  color: var(--primary);
+  background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(20,99,70,0.12) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 12px rgba(20,99,70,0.14);
+}
+
+.nav-btn .icon-slot .icon { width: 21px; height: 21px; }
+.nav-label-short { display: block; }
+.nav-label-full { display: none; }
+
+.nav-badge-dot {
+  position: absolute;
+  top: 7px;
+  right: calc(50% - 16px);
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+}
+
+.nav-indicator {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+
+/* ---------- MAIN ---------- */
+.app-main {
+  padding: 14px 12px;
+  padding-bottom: calc(96px + var(--safe-bottom));
+  min-height: calc(100vh - var(--app-bar-h) - var(--safe-top));
+}
+
+.page {
+  display: none;
+  animation: glassFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page.active { display: block; }
+
+@keyframes glassFadeIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.995); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.page-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+/* ============================================================
+   DESKTOP — Floating Glass Sidebar (>= 840px)
+   ============================================================ */
+@media (min-width: 840px) {
+  .desktop-only { display: inline-flex !important; }
+  .desktop-nav-shift { display: flex !important; }
+  .nav-btn-more { display: none !important; }
+
+  .app-bar {
+    margin: 12px 18px 0;
+    border-radius: var(--r-xl);
+    border: 1px solid var(--border);
+    top: 12px;
+    padding: 0 18px;
+    height: var(--app-bar-h);
+    box-shadow: var(--shadow-md);
+  }
+
+  .app-nav {
+    position: fixed;
+    top: calc(var(--app-bar-h) + 26px);
+    left: 18px;
+    bottom: 18px;
+    right: auto;
+    max-width: none;
+    margin: 0;
+    width: var(--nav-w-desktop);
+    border-radius: var(--r-xl);
+    padding: 14px 10px;
+    box-shadow: var(--shadow-md);
+    z-index: 80;
+  }
+
+  .nav-inner {
+    flex-direction: column;
+    height: 100%;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 4px;
+  }
+
+  .nav-btn {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    height: 46px;
+    gap: 12px;
+    padding: 0 14px;
+    font-size: 0.91rem;
+    font-weight: 600;
+    border-radius: var(--r-md);
+    width: 100%;
+  }
+
+  .nav-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.5);
+    color: var(--text);
+  }
+
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(20,99,70,0.16) 0%, rgba(255,255,255,0.72) 100%);
+    color: var(--primary);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 14px rgba(20,99,70,0.12);
+  }
+
+  .nav-btn .icon-slot .icon { width: 19px; height: 19px; }
+  .nav-label-short { display: none; }
+  .nav-label-full { display: block; }
+
+  .nav-indicator {
+    display: block;
+    left: 0;
+    width: 3.5px;
+    background: linear-gradient(180deg, var(--primary) 0%, #2ab37e 100%);
+    border-radius: 0 4px 4px 0;
+    box-shadow: 0 0 10px var(--primary-glow);
+    transition: top var(--t-med), height var(--t-med), opacity var(--t-fast);
+  }
+
+  .app-main {
+    margin-left: calc(var(--nav-w-desktop) + 26px);
+    padding: 18px 22px 28px;
+    min-height: calc(100vh - var(--app-bar-h) - 24px);
+  }
+
+  .page,
+  .page-loading {
+    max-width: var(--content-max);
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 1120px) {
+  .app-main { padding: 20px 28px 32px; }
+}

@@ -1,0 +1,125 @@
+/* ============================================================
+   LOGIN PAGE — Botanical Liquid Glass
+   ============================================================ */
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(62, 186, 134, 0.42) 0%, transparent 45%),
+    radial-gradient(circle at 82% 24%, rgba(212, 175, 55, 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 50% 88%, rgba(20, 99, 70, 0.34) 0%, transparent 50%),
+    linear-gradient(145deg, #d7ebe2 0%, #eef5f1 52%, #e0ece5 100%);
+}
+
+body.dark .login-overlay {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(42, 158, 112, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 82% 24%, rgba(201, 162, 39, 0.14) 0%, transparent 42%),
+    linear-gradient(145deg, #06100c 0%, #0d1d17 55%, #07120e 100%);
+}
+
+.login-card {
+  background: var(--surface-strong);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 32px 26px;
+  box-shadow: var(--shadow-xl);
+  width: 100%;
+  max-width: 410px;
+  margin: auto;
+}
+
+.login-brand { text-align: center; margin-bottom: 24px; }
+
+.login-logo {
+  width: 66px;
+  height: 66px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--primary) 0%, #249166 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 26px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.login-brand h1 { font-size: 1.5rem; color: var(--text); margin-bottom: 6px; }
+.login-brand h1 span { color: var(--primary); }
+.login-brand p { color: var(--text-secondary); font-size: 0.88rem; margin: 0; }
+
+.role-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(15, 36, 28, 0.06);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-full);
+  margin-bottom: 20px;
+}
+
+body.dark .role-switch { background: rgba(255, 255, 255, 0.06); }
+
+.role-switch-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--r-full);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--t-fast);
+}
+.role-switch-btn.active {
+  background: var(--surface-hover);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+#loginForm { display: flex; flex-direction: column; gap: 4px; }
+#loginForm label { margin-top: 8px; }
+
+.login-error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 4px 0;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height var(--t-med), padding var(--t-med);
+}
+.login-error:not(:empty) {
+  max-height: 200px;
+  padding: 9px 12px;
+  background: var(--danger-bg);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  margin: 8px 0;
+}
+
+.login-footer {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+#loginPinInput {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  letter-spacing: 5px;
+  text-align: center;
+  padding: 14px;
+}

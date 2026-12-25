@@ -1,0 +1,745 @@
+/* ============================================================
+   KASIR PAGE — Grid produk + keranjang (sidebar desktop / bottom sheet mobile)
+   ============================================================ */
+
+/* Layout */
+.kasir-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kasir-products {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Search */
+.kasir-search-bar {
+  position: sticky;
+  top: calc(var(--app-bar-h) + var(--safe-top) + 4px);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+  background: transparent;
+}
+
+.kasir-search-bar input[type="search"] {
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 0.95rem;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-sm);
+}
+
+.kasir-kategori-chips {
+  padding-bottom: 2px;
+}
+
+/* Section */
+.kasir-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kasir-section-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+/* Product grid */
+.kasir-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.kasir-product-card {
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 12px 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--t-fast);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 98px;
+  font-family: inherit;
+  color: inherit;
+  box-shadow: var(--shadow-sm);
+}
+
+.kasir-product-card:hover {
+  border-color: rgba(20, 99, 70, 0.35);
+  background: var(--surface-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kasir-product-card:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.kasir-product-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kasir-product-variant {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.kasir-product-price {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  margin-top: auto;
+}
+
+.kasir-product-stock {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.kasir-product-stock.is-low {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* Cart FAB (mobile) */
+.kasir-cart-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(86px + var(--safe-bottom));
+  z-index: 130;
+  background: linear-gradient(135deg, #167552 0%, #0f563c 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--r-full);
+  padding: 12px 20px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 10px 28px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.kasir-cart-fab:hover { background: var(--primary-hover); }
+.kasir-cart-fab:active { transform: scale(0.97); }
+
+.kasir-cart-fab-count {
+  background: rgba(255, 255, 255, 0.25);
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  font-size: 0.8125rem;
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cart backdrop */
+.kasir-cart-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 140;
+  display: none;
+}
+
+.kasir-cart-backdrop.is-open { display: block; }
+
+/* Cart panel */
+.kasir-cart {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 150;
+  background: var(--surface-strong);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid var(--border);
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+  box-shadow: var(--shadow-xl);
+  transform: translateY(100%);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kasir-cart.is-open { transform: translateY(0); }
+
+.kasir-cart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.kasir-cart-header h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.kasir-cart-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.25rem;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  line-height: 1;
+}
+
+.kasir-cart-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px;
+  min-height: 100px;
+}
+
+.kasir-cart-summary {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.kasir-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.kasir-summary-row input {
+  width: 120px;
+  padding: 6px 10px;
+  text-align: right;
+  font-size: 0.875rem;
+}
+
+.kasir-summary-total {
+  font-size: 1rem;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.kasir-summary-total strong:last-child {
+  color: var(--primary);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kasir-payment {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.kasir-payment .form-field {
+  margin-bottom: 10px;
+}
+
+.kasir-payment .form-field:last-child {
+  margin-bottom: 0;
+}
+
+.kasir-change {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--success-bg);
+  border-radius: var(--r-md);
+  font-size: 0.9375rem;
+  margin-top: 8px;
+}
+
+.kasir-change strong {
+  color: var(--success);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kasir-change strong.is-negative {
+  color: var(--danger);
+}
+
+#kasirCheckoutBtn {
+  margin: 0 16px 16px;
+  flex-shrink: 0;
+}
+
+/* Cart item */
+.kasir-cart-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.kasir-cart-item:last-child {
+  border-bottom: none;
+}
+
+.kasir-cart-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.kasir-cart-item-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kasir-cart-item-price {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.kasir-cart-price-input {
+  width: 110px;
+  padding: 4px 8px;
+  font-size: 0.8125rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.kasir-cart-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.kasir-qty-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  line-height: 1;
+}
+
+.kasir-qty-btn:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.kasir-qty-value {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kasir-remove-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--danger);
+  font-size: 1.125rem;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  font-family: inherit;
+  line-height: 1;
+}
+
+.kasir-remove-btn:hover {
+  background: var(--danger-bg);
+}
+
+/* Body lock when cart open (mobile) */
+body.kasir-cart-open {
+  overflow: hidden;
+}
+
+body.kasir-cart-open .kasir-cart-fab {
+  display: none;
+}
+
+/* ============================================================
+   DESKTOP — sidebar layout (>= 840px)
+   ============================================================ */
+
+@media (min-width: 840px) {
+  .kasir-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .kasir-search-bar {
+    position: static;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  .kasir-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .kasir-cart {
+    position: sticky;
+    top: calc(var(--app-bar-h) + 28px);
+    bottom: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-md);
+    max-height: calc(100vh - var(--app-bar-h) - 46px);
+    transition: none;
+    z-index: 1;
+  }
+
+  .kasir-cart.is-open {
+    transform: none;
+  }
+
+  .kasir-cart-close {
+    display: none;
+  }
+
+  .kasir-cart-fab {
+    display: none !important;
+  }
+
+  .kasir-cart-backdrop {
+    display: none !important;
+  }
+
+  body.kasir-cart-open {
+    overflow: auto;
+  }
+}
+
+/* ============================================================
+   STRUK MODAL — Preview struk + tombol aksi (5b)
+   ============================================================ */
+
+.struk-wrap {
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  padding: 16px;
+  font-family: 'Courier New', 'Consolas', monospace;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.struk-header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.struk-store {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.5px;
+}
+
+.struk-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.struk-divider {
+  border: none;
+  border-top: 1px dashed var(--border-strong);
+  margin: 10px 0;
+}
+
+.struk-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.struk-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.struk-item-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.struk-item-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.struk-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.struk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.struk-row-diskon {
+  color: var(--danger);
+}
+
+.struk-row-total {
+  font-size: 1rem;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.struk-row-total strong:last-child {
+  color: var(--primary);
+  font-size: 1.0625rem;
+}
+
+.struk-row-change {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.struk-footer {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* Status banner */
+.struk-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.struk-status.is-synced {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.struk-status.is-pending {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+/* Action buttons grid */
+.struk-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.struk-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all var(--t-fast);
+}
+
+.struk-action-btn:hover:not(:disabled) {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.struk-action-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.struk-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.struk-action-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.struk-inputs {
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  animation: fadeIn 200ms ease;
+}
+
+/* ============================================================
+   PRINT STYLES — thermal 80mm receipt
+   ============================================================ */
+
+#printArea {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 5mm;
+  }
+
+  /* Sembunyikan semua kecuali printArea */
+  body > * {
+    display: none !important;
+  }
+
+  #printArea {
+    display: block !important;
+    position: static;
+    width: 100%;
+    max-width: 80mm;
+    margin: 0 auto;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Courier New', 'Consolas', monospace;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  .print-struk {
+    padding: 4mm;
+  }
+
+  .print-center {
+    text-align: center;
+  }
+
+  .print-bold {
+    font-weight: bold;
+  }
+
+  .print-sep {
+    border-top: 1px dashed #000000;
+    margin: 4px 0;
+    height: 0;
+  }
+
+  .print-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 1px 0;
+  }
+
+  .print-total {
+    font-size: 1.15em;
+    margin-top: 4px;
+    border-top: 1px solid #000000;
+    padding-top: 4px;
+  }
+
+  .print-item {
+    margin-bottom: 4px;
+  }
+
+  .print-item-name {
+    font-weight: bold;
+  }
+
+  .print-item-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9em;
+  }
+}

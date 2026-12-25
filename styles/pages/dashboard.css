@@ -1,0 +1,101 @@
+/* ============================================================
+   DASHBOARD PAGE
+   ============================================================ */
+
+.dashboard-hero {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.24) 0%, transparent 40%),
+    linear-gradient(135deg, rgba(20, 108, 75, 0.92) 0%, rgba(15, 76, 54, 0.94) 100%);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  padding: 22px;
+  border-radius: var(--r-xl);
+  margin-bottom: 14px;
+  box-shadow: 0 16px 38px rgba(20, 99, 70, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.dashboard-hero-greeting {
+  font-size: 0.875rem;
+  opacity: 0.9;
+  margin-bottom: 4px;
+}
+
+.dashboard-hero-date {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.dashboard-hero-time {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dashboard-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-card-number {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+.stat-card-label {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.stat-card.is-warning .stat-card-number { color: var(--warning); }
+.stat-card.is-danger .stat-card-number  { color: var(--danger); }
+
+.dashboard-grid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 840px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .dashboard-hero { padding: 24px 28px; }
+  .dashboard-hero-time { font-size: 2.5rem; }
+  .stat-card-number { font-size: 1.5rem; }
+}
