@@ -77,7 +77,8 @@ export const CATEGORY_PREFIX = {
 };
 
 export const PAYMENT_METHODS = [
-  'Tunai', 'QRIS', 'Transfer Bank', 'ShopeePay', 'DANA', 'OVO'
+  'Tunai', 'QRIS', 'Transfer'
 ];
 
 export const STORE_WA_NUMBER = '6285604072483';
+export const DEFAULT_REPORT_EMAIL = 'tinnaqurrata77@gmail.com';

@@ -54,6 +54,14 @@
 
 .desktop-only { display: none !important; }
 .desktop-nav-shift { display: none !important; }
+/* Mobile-first: tepat 4 menu utama di bottom nav (Home, Kasir, Stok, Lainnya) */
+@media (max-width: 839px) {
+  .nav-btn[data-page="kulakan"],
+  .nav-btn[data-page="pesanan"],
+  .nav-btn[data-page="riwayat"] {
+    display: none !important;
+  }
+}
 
 /* ---------- MOBILE FLOATING LIQUID GLASS DOCK ---------- */
 .app-nav {

@@ -134,6 +134,46 @@ export function toIso(v) {
   return isNaN(d.getTime()) ? s : d.toISOString();
 }
 
+const SHORT_DAYS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+/** Format tanggal pendek WIB: "Sel, 29 Des" */
+export function formatTanggalPendek(d) {
+  if (!(d instanceof Date)) d = new Date(d);
+  if (isNaN(d.getTime())) return '';
+  return `${SHORT_DAYS_ID[d.getDay()]}, ${d.getDate()} ${SHORT_MONTHS_ID[d.getMonth()]}`;
+}
+
+/**
+ * Format waktu bersih zona Asia/Jakarta (tanpa detik / GMT+07:00 / ISO UTC):
+ * - Hari ini: "17.55"
+ * - Hari lain: "29 Des, 17.55"
+ */
+export function formatWaktuBersih(isoOrDate) {
+  if (!isoOrDate) return '';
+  const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+  if (isNaN(d.getTime())) return '';
+  try {
+    const jam = new Intl.DateTimeFormat('id-ID', {
+      hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta'
+    }).format(d).replace(':', '.');
+    const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    if (dateKey === todayKey) return jam;
+    const parts = new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta'
+    }).format(d);
+    return `${parts}, ${jam}`;
+  } catch (_) {
+    return formatTime(d);
+  }
+}
+
+/** Stub bersih untuk cetak thermal masa depan (belum ada printer Bluetooth) */
+export function printReceipt(_tx) {
+  return { ok: false, message: 'Printer belum diatur' };
+}
+
 /** Relative time: "2 mnt lalu" / "kemarin" */
 export function relativeTime(isoString) {
   if (!isoString) return '';

@@ -309,6 +309,30 @@
   color: var(--danger);
 }
 
+.kasir-pay-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.kasir-pay-btn {
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform var(--t-fast), opacity var(--t-fast);
+}
+
+.kasir-pay-btn.active {
+  background: var(--primary);
+  color: var(--text-on-primary);
+  border-color: var(--primary);
+}
+
 #kasirCheckoutBtn {
   margin: 0 16px 16px;
   flex-shrink: 0;

@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles/pages/kulakan.css">
   <link rel="stylesheet" href="styles/pages/pesanan.css">
   <link rel="stylesheet" href="styles/pages/shift.css">
+  <link rel="stylesheet" href="styles/pages/recap.css">
   <link rel="stylesheet" href="styles/dark.css">
 </head>
 <body>
@@ -154,6 +155,12 @@
           <span class="nav-label-full">Tutup Shift</span>
         </button>
 
+        <button class="nav-btn desktop-nav-shift" data-page="recap" type="button" aria-label="Recap Bulanan">
+          <span class="icon-slot" data-icon="calendar"></span>
+          <span class="nav-label-short">Recap</span>
+          <span class="nav-label-full">Recap Bulanan</span>
+        </button>
+
         <button class="nav-btn nav-btn-more" id="moreMenuBtn" type="button" aria-label="Lainnya">
           <span class="icon-slot" data-icon="more-horizontal"></span>
           <span class="nav-label-short">Lainnya</span>
@@ -228,14 +235,16 @@
 
             <div class="kasir-payment">
               <div class="form-field">
-                <label for="kasirPaymentMethod">Metode Pembayaran</label>
-                <select id="kasirPaymentMethod">
+                <label>Metode Pembayaran</label>
+                <div class="kasir-pay-methods" id="kasirPayMethods" role="radiogroup" aria-label="Metode Pembayaran">
+                  <button type="button" class="kasir-pay-btn active" data-pay="Tunai" aria-pressed="true">Tunai</button>
+                  <button type="button" class="kasir-pay-btn" data-pay="QRIS" aria-pressed="false">QRIS</button>
+                  <button type="button" class="kasir-pay-btn" data-pay="Transfer" aria-pressed="false">Transfer</button>
+                </div>
+                <select id="kasirPaymentMethod" hidden>
                   <option value="Tunai">Tunai</option>
                   <option value="QRIS">QRIS</option>
-                  <option value="Transfer Bank">Transfer Bank</option>
-                  <option value="ShopeePay">ShopeePay</option>
-                  <option value="DANA">DANA</option>
-                  <option value="OVO">OVO</option>
+                  <option value="Transfer">Transfer</option>
                 </select>
               </div>
               <div class="form-field" id="kasirCashField">
@@ -245,6 +254,10 @@
               <div class="form-field">
                 <label for="kasirCustomerName">Nama Pelanggan (opsional)</label>
                 <input type="text" id="kasirCustomerName" placeholder="Nama pembeli" autocomplete="off">
+              </div>
+              <div class="form-field">
+                <label for="kasirCustomerWa">No. WA Pembeli (opsional)</label>
+                <input type="tel" id="kasirCustomerWa" placeholder="08xx-xxxx-xxxx" inputmode="tel" autocomplete="off">
               </div>
               <div class="form-field">
                 <label for="kasirCustomerEmail">Email Struk (opsional)</label>
@@ -512,6 +525,13 @@
             ⚠️ Setelah dikirim, penghasilan sesi ini direset untuk shift berikutnya. Riwayat tetap tersimpan.
           </p>
         </div>
+      </section>
+
+      <!-- ============================================================
+           PAGE: RECAP BULANAN
+           ============================================================ -->
+      <section class="page" id="page-recap" data-page="recap">
+        <div id="recapRoot"></div>
       </section>
 
     </main>

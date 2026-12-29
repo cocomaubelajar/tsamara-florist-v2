@@ -153,6 +153,9 @@ function doGet(e) {
     if (type === 'inventory_list') {
       return sendOk({ inventori: readInventori_() });
     }
+    if (type === 'recap_monthly') {
+      return sendOk(handleRecapMonthly_(params.month || '', session));
+    }
 
     return sendErr('UNKNOWN_ACTION', 'Parameter type tidak dikenal: ' + type);
   } catch (err) {
@@ -236,6 +239,9 @@ function doPost(e) {
     }
     if (type === 'email_send_receipt') {
       return sendOk(handleSendReceiptEmail_(body, session));
+    }
+    if (type === 'email_send_recap') {
+      return sendOk(handleSendRecapEmail_(body, session));
     }
 
     return sendErr('UNKNOWN_ACTION', 'Tipe aksi tidak dikenal: ' + type);
@@ -607,12 +613,13 @@ function handleSyncSince_(sinceIso, session) {
     employees: getActiveEmployeeNames_(),
     settings: {
       store_name: settings.store_name || 'Tsamara Florist',
-      store_address: settings.store_address || '-',
-      store_phone: settings.store_phone || '-',
-      payment_methods: settings.payment_methods || 'Tunai,QRIS,Transfer Bank,ShopeePay,DANA,OVO',
+      store_address: settings.store_address || 'Timur, Makam Troloyo, Dusun Kepiting, Dinuk, Temon, Kec. Trowulan, Kabupaten Mojokerto, Jawa Timur 61362',
+      store_phone: settings.store_phone || '0856-0407-2483',
+      payment_methods: settings.payment_methods || 'Tunai,QRIS,Transfer',
       send_customer_receipt_email: settings.send_customer_receipt_email || 'Ya',
       allow_custom_item: settings.allow_custom_item || 'Ya',
-      receipt_prefix: settings.receipt_prefix || 'TF'
+      receipt_prefix: settings.receipt_prefix || 'TF',
+      timezone: settings.timezone || 'Asia/Jakarta'
     },
     actor: session.user
   };
@@ -1011,6 +1018,7 @@ function handleTransactionUpsert_(body, session) {
   const settings = getSettings_();
   const prefix = settings.receipt_prefix || 'TF';
   const dateCompact = Utilities.formatDate(now, TZ, 'yyyyMMdd');
+  const idSesi = String(tx.idSesi || '').trim() || ('SESI-' + dateCompact);
   const noNota = tx.noNota || (prefix + '-' + dateCompact + '-' + txId.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase());
 
   const subtotal = tx.items.reduce(function(s, it) { return s + (num_(it.qty) * num_(it.price) - num_(it.diskon_item)); }, 0);
@@ -1018,7 +1026,11 @@ function handleTransactionUpsert_(body, session) {
   const diskonNilai = num_(tx.diskonNilai !== undefined ? tx.diskonNilai : tx.diskon);
   const diskonNominal = num_(tx.diskon);
   const finalTotal = Math.max(0, num_(tx.finalTotal !== undefined ? tx.finalTotal : (subtotal - diskonNominal)));
+  const metodeList = String(settings.payment_methods || 'Tunai,QRIS,Transfer').split(',').map(function(m) { return m.trim(); }).filter(Boolean);
   const metode = String(tx.paymentMethod || 'Tunai');
+  if (metodeList.indexOf(metode) < 0) {
+    throw makeErr_('VALIDATION', 'Metode pembayaran tidak valid: ' + metode);
+  }
   const uangDiterima = metode === 'Tunai' ? num_(tx.cashReceived) : finalTotal;
   const kembalian = metode === 'Tunai' && num_(tx.cashReceived) > 0 ? Math.max(0, num_(tx.cashReceived) - finalTotal) : 0;
 
@@ -1033,7 +1045,7 @@ function handleTransactionUpsert_(body, session) {
 
   // 2. Tulis Transaksi (1 baris = 1 nota, tanpa merged cells!)
   const txRow = [
-    txId, noNota, String(tx.idSesi || ''), formatDateId_(now), formatTimeId_(now), isoDate,
+    txId, noNota, idSesi, formatDateId_(now), formatTimeId_(now), isoDate,
     session.user.name, String(tx.customers || ''), String(tx.email || ''), String(tx.noWa || ''),
     subtotal, diskonTipe, diskonNilai, diskonNominal, finalTotal,
     metode, uangDiterima, kembalian, 'LUNAS', String(tx.idPesanan || ''), String(tx.catatan || '')
@@ -1072,23 +1084,38 @@ function handleTransactionUpsert_(body, session) {
   dtlSh.getRange(dtlNextRow, 4, dtlRows.length, 1).setNumberFormat('@');
   dtlSh.getRange(dtlNextRow, 1, dtlRows.length, COL_WIDTH.DETAIL).setValues(dtlRows);
 
-  // 4. Catat arus kas masuk ke Keuangan Kios
-  const isCash = metode === 'Tunai';
-  keuSh.appendRow([
-    'kas-' + Utilities.getUuid().slice(0, 10),
-    String(tx.idSesi || ''),
-    formatDateId_(now),
-    isoDate,
-    isCash ? 'PENJUALAN_TUNAI' : 'PENJUALAN_NONTUNAI',
-    isCash ? 'Tunai Laci' : 'QRIS / Bank',
-    'Penjualan ' + noNota + (tx.customers ? ' (' + tx.customers + ')' : ''),
-    finalTotal,
-    0,
-    txId,
-    session.user.name
-  ]);
+  // 4. Catat arus kas masuk ke Keuangan Kios (hanya Tunai yang masuk Tunai Laci!)
+  if (metode === 'Tunai') {
+    keuSh.appendRow([
+      'kas-' + Utilities.getUuid().slice(0, 10),
+      idSesi,
+      formatDateId_(now),
+      isoDate,
+      'PENJUALAN_TUNAI',
+      'Tunai Laci',
+      'Penjualan ' + noNota + (tx.customers ? ' (' + tx.customers + ')' : ''),
+      finalTotal,
+      0,
+      txId,
+      session.user.name
+    ]);
+  }
 
-  return { tx_id: txId, no_nota: noNota, duplicate: false };
+  // 5. Kirim Email STRUK otomatis ke report_email (+ salinan pembeli jika diisi) tanpa menggagalkan transaksi
+  let emailSent = false;
+  try {
+    const ownerEmail = String(settings.report_email || 'tinnaqurrata77@gmail.com').trim();
+    if (ownerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
+      const mailRes = sendReceiptEmailForTx_(txId, ownerEmail, session, settings);
+      emailSent = Boolean(mailRes && mailRes.sent);
+    }
+    const custEmail = String(tx.email || '').trim();
+    if (custEmail && settings.send_customer_receipt_email === 'Ya' && custEmail.toLowerCase() !== ownerEmail.toLowerCase() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custEmail)) {
+      sendReceiptEmailForTx_(txId, custEmail, session, settings);
+    }
+  } catch (_) {}
+
+  return { tx_id: txId, no_nota: noNota, id_sesi: idSesi, email_sent: emailSent, duplicate: false };
 }
 
 function handleTransactionVoid_(body, session) {
@@ -1298,6 +1325,8 @@ function handleShiftClose_(body, session) {
 
   const now = c.isoDate ? new Date(c.isoDate) : new Date();
   const isoDate = now.toISOString();
+  const dateCompact = Utilities.formatDate(now, TZ, 'yyyyMMdd');
+  const idSesi = String(c.idSesi || '').trim() || ('SESI-' + dateCompact);
   const modal = Math.max(0, num_(c.modal));
   const tunai = Math.max(0, num_(c.penghasilanTunai !== undefined ? c.penghasilanTunai : c.penghasilan));
   const nonTunai = Math.max(0, num_(c.penghasilanNonTunai));
@@ -1392,40 +1421,192 @@ function handleSendReceiptEmail_(body, session) {
   const txId = String(body.tx_id || '').trim();
   const to = String(body.to || '').trim();
   if (!txId) throw makeErr_('VALIDATION', 'tx_id wajib diisi.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw makeErr_('VALIDATION', 'Format email tidak valid.');
-
   const settings = getSettings_();
-  if (settings.send_customer_receipt_email === 'Tidak') {
-    return { sent: false, error: 'Fitur kirim struk email sedang dinonaktifkan di Pengaturan.' };
-  }
+  const targetEmail = to || String(settings.report_email || 'tinnaqurrata77@gmail.com').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) throw makeErr_('VALIDATION', 'Format email tidak valid.');
+  return sendReceiptEmailForTx_(txId, targetEmail, session, settings);
+}
 
+function sendReceiptEmailForTx_(txId, to, session, settings) {
+  settings = settings || getSettings_();
   const txList = readTransaksi_();
   const tx = txList.find(function(t) { return t.tx_id === txId; });
   if (!tx) throw makeErr_('NOT_FOUND', 'Transaksi belum ditemukan di server.');
 
   const storeName = settings.store_name || 'Tsamara Florist';
-  const subject = 'Struk Pembelian ' + storeName + ' — ' + (tx.no_nota || tx.tx_id);
+  const storeAddress = settings.store_address || 'Timur, Makam Troloyo, Dusun Kepiting, Dinuk, Temon, Kec. Trowulan, Kabupaten Mojokerto, Jawa Timur 61362';
+  const storePhone = settings.store_phone || '0856-0407-2483';
+  const subject = 'Struk ' + storeName + ' — ' + (tx.no_nota || tx.tx_id);
   const itemsHtml = (tx.items || []).map(function(it) {
     return '<tr><td style="padding:6px 0;border-bottom:1px dashed #e5e7eb;">' +
-      it.name + '<br><small style="color:#6b7280;">' + it.qty + ' ' + (it.satuan || '') + ' × ' + formatRp_(it.price) + '</small></td>' +
-      '<td style="padding:6px 0;border-bottom:1px dashed #e5e7eb;text-align:right;font-weight:600;">' + formatRp_(it.total) + '</td></tr>';
+      '<strong>' + it.name + '</strong>' + (it.sku ? ' <small style="color:#6b7280;">[' + it.sku + ']</small>' : '') +
+      '<br><small style="color:#6b7280;">' + it.qty + ' ' + (it.satuan || '') + ' × ' + formatRp_(it.price) +
+      (it.diskon_item > 0 ? ' (diskon item −' + formatRp_(it.diskon_item) + ')' : '') + '</small></td>' +
+      '<td style="padding:6px 0;border-bottom:1px dashed #e5e7eb;text-align:right;font-weight:600;vertical-align:top;">' + formatRp_(it.total) + '</td></tr>';
   }).join('');
 
-  const html = '<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:440px;margin:0 auto;padding:20px;background:#f4f8f6;border-radius:16px;">' +
+  const html = '<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:460px;margin:0 auto;padding:18px;background:#f4f8f6;border-radius:16px;">' +
     '<div style="background:#ffffff;border-radius:12px;padding:20px;border:1px solid #d1e3db;">' +
-    '<h2 style="margin:0 0 4px;color:#1B5E43;">' + storeName + '</h2>' +
-    '<p style="margin:0 0 12px;font-size:13px;color:#64748b;">' + tx.date_str + ' · ' + tx.time_str + '<br>No. Nota: ' + (tx.no_nota || tx.tx_id) + '<br>Kasir: ' + (tx.petugas || session.user.name) + '</p>' +
-    '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + itemsHtml + '</table>' +
-    '<div style="margin-top:12px;font-size:14px;">' +
+    '<h2 style="margin:0 0 2px;color:#146346;">' + storeName + '</h2>' +
+    '<p style="margin:0 0 10px;font-size:12px;color:#64748b;line-height:1.4;">' + storeAddress + '<br>Telp/WA: ' + storePhone + '</p>' +
+    '<p style="margin:0 0 12px;font-size:13px;color:#334155;padding:8px 10px;background:#f1f5f3;border-radius:8px;">' +
+    '<strong>No. Nota:</strong> ' + (tx.no_nota || tx.tx_id) + '<br>' +
+    '<strong>Waktu:</strong> ' + tx.date_str + ', ' + tx.time_str + ' WIB<br>' +
+    '<strong>Petugas:</strong> ' + (tx.petugas || (session && session.user ? session.user.name : '-')) + '<br>' +
+    '<strong>Status:</strong> ' + (tx.status || 'LUNAS') +
+    (tx.customers ? '<br><strong>Pembeli:</strong> ' + tx.customers : '') +
+    (tx.no_wa ? '<br><strong>WA Pembeli:</strong> ' + tx.no_wa : '') +
+    '</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px;">' + itemsHtml + '</table>' +
+    '<div style="margin-top:12px;font-size:13px;">' +
     '<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>' + formatRp_(tx.subtotal) + '</span></div>' +
-    (tx.diskon > 0 ? '<div style="display:flex;justify-content:space-between;color:#dc2626;"><span>Diskon</span><span>− ' + formatRp_(tx.diskon) + '</span></div>' : '') +
-    '<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:#1B5E43;margin-top:6px;padding-top:6px;border-top:2px solid #1B5E43;"><span>TOTAL</span><span>' + formatRp_(tx.final_total) + '</span></div>' +
-    '<div style="margin-top:6px;font-size:13px;color:#64748b;">Metode: ' + tx.payment_method + (tx.uang_diterima > 0 && tx.payment_method === 'Tunai' ? ' · Tunai: ' + formatRp_(tx.uang_diterima) + ' · Kembali: ' + formatRp_(tx.kembalian) : '') + '</div>' +
+    (tx.diskon > 0 ? '<div style="display:flex;justify-content:space-between;color:#dc2626;"><span>Diskon Nota</span><span>− ' + formatRp_(tx.diskon) + '</span></div>' : '') +
+    '<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:#146346;margin-top:6px;padding-top:6px;border-top:2px solid #146346;"><span>TOTAL BAYAR</span><span>' + formatRp_(tx.final_total) + '</span></div>' +
+    '<div style="margin-top:6px;font-size:12px;color:#475569;">Metode: <strong>' + tx.payment_method + '</strong>' +
+    (tx.uang_diterima > 0 && tx.payment_method === 'Tunai' ? ' · Uang Diterima: ' + formatRp_(tx.uang_diterima) + ' · Kembali: ' + formatRp_(tx.kembalian) : '') + '</div>' +
     '</div>' +
-    '<p style="margin:16px 0 0;text-align:center;font-size:13px;color:#64748b;">Terima kasih telah berbelanja di ' + storeName + '!</p>' +
+    '<p style="margin:14px 0 0;text-align:center;font-size:12px;color:#64748b;">Terima kasih telah berbelanja di ' + storeName + '!</p>' +
     '</div></div>';
 
   return sendMailWithLog_('STRUK', to, subject, html, txId);
+}
+
+// ==================== RECAP BULANAN ====================
+function handleRecapMonthly_(monthParam, session) {
+  const month = /^\d{4}-\d{2}$/.test(String(monthParam || ''))
+    ? String(monthParam)
+    : Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
+
+  const txList = readTransaksi_();
+  const monthTx = txList.filter(function(t) {
+    if (t.voided || String(t.status || '').toUpperCase() !== 'LUNAS') return false;
+    if (!t.iso_date) return false;
+    const d = new Date(t.iso_date);
+    if (isNaN(d.getTime())) return false;
+    return Utilities.formatDate(d, TZ, 'yyyy-MM') === month;
+  });
+
+  let omzetKotor = 0;
+  let totalDiskon = 0;
+  let omzetBersih = 0;
+  let labaKotor = 0;
+  let hasHppData = false;
+  const metodeMap = { 'Tunai': 0, 'QRIS': 0, 'Transfer': 0 };
+  const itemAgg = {};
+
+  monthTx.forEach(function(t) {
+    omzetKotor += num_(t.subtotal);
+    totalDiskon += num_(t.diskon);
+    omzetBersih += num_(t.final_total);
+    const m = String(t.payment_method || 'Tunai');
+    if (metodeMap[m] === undefined) metodeMap[m] = 0;
+    metodeMap[m] += num_(t.final_total);
+
+    (t.items || []).forEach(function(it) {
+      const qty = num_(it.qty);
+      const hpp = num_(it.hpp);
+      const totalItem = num_(it.total);
+      if (hpp > 0) hasHppData = true;
+      labaKotor += (totalItem - hpp * qty);
+
+      const key = String(it.sku || it.name || 'ITEM');
+      if (!itemAgg[key]) itemAgg[key] = { sku: it.sku || '', name: it.name || key, qty: 0, total: 0 };
+      itemAgg[key].qty += qty;
+      itemAgg[key].total += totalItem;
+    });
+  });
+
+  const topItems = Object.keys(itemAgg).map(function(k) { return itemAgg[k]; })
+    .sort(function(a, b) { return b.qty - a.qty || b.total - a.total; })
+    .slice(0, 5);
+
+  // Arus kas dari Keuangan Kios bulan tersebut
+  const keuSh = getSheet_(SHEETS.KEUANGAN);
+  const kas = { penjualan_tunai: 0, operasional: 0, kulakan: 0, setor_pemilik: 0 };
+  if (keuSh.getLastRow() >= 2) {
+    const kRows = keuSh.getRange(2, 1, keuSh.getLastRow() - 1, COL_WIDTH.KEUANGAN).getValues();
+    kRows.forEach(function(r) {
+      const iso = toIso_(r[KEU.ISO_DATE]);
+      if (!iso) return;
+      const d = new Date(iso);
+      if (isNaN(d.getTime()) || Utilities.formatDate(d, TZ, 'yyyy-MM') !== month) return;
+      const kat = String(r[KEU.KATEGORI] || '').toUpperCase();
+      if (kat === 'PENJUALAN_TUNAI') kas.penjualan_tunai += num_(r[KEU.DEBIT]);
+      else if (kat === 'OPERASIONAL') kas.operasional += num_(r[KEU.KREDIT]);
+      else if (kat === 'KULAKAN') kas.kulakan += num_(r[KEU.KREDIT]);
+      else if (kat === 'SETOR_PEMILIK') kas.setor_pemilik += num_(r[KEU.KREDIT]);
+    });
+  }
+
+  // Selisih kas dari Tutup Kios bulan tersebut
+  const tkSh = getSheet_(SHEETS.TUTUP_KIOS);
+  let totalSelisihKas = 0;
+  if (tkSh.getLastRow() >= 2) {
+    const tRows = tkSh.getRange(2, 1, tkSh.getLastRow() - 1, COL_WIDTH.TUTUP_KIOS).getValues();
+    tRows.forEach(function(r) {
+      const iso = toIso_(r[TK.ISO_DATE]);
+      if (!iso) return;
+      const d = new Date(iso);
+      if (isNaN(d.getTime()) || Utilities.formatDate(d, TZ, 'yyyy-MM') !== month) return;
+      totalSelisihKas += num_(r[TK.SELISIH]);
+    });
+  }
+
+  // Stok kritis saat ini
+  const inv = readInventori_().filter(function(i) { return i.status === 'Aktif' && i.sku !== 'TNM-CUSTOM' && i.stok_minimum > 0; });
+  const stokHabis = inv.filter(function(i) { return i.stok === 0; }).length;
+  const stokMenipis = inv.filter(function(i) { return i.stok > 0 && i.stok <= i.stok_minimum; }).length;
+
+  return {
+    month: month,
+    tx_count: monthTx.length,
+    omzet_kotor: omzetKotor,
+    total_diskon: totalDiskon,
+    omzet_bersih: omzetBersih,
+    rata_rata_nota: monthTx.length > 0 ? Math.round(omzetBersih / monthTx.length) : 0,
+    metode: metodeMap,
+    kas: kas,
+    selisih_kas: totalSelisihKas,
+    top_items: topItems,
+    stok_kritis: { habis: stokHabis, menipis: stokMenipis },
+    hasHppData: hasHppData,
+    laba_kotor: hasHppData ? labaKotor : 0
+  };
+}
+
+function handleSendRecapEmail_(body, session) {
+  const month = String(body.month || '').trim();
+  const data = handleRecapMonthly_(month, session);
+  const settings = getSettings_();
+  const to = String(settings.report_email || 'tinnaqurrata77@gmail.com').trim();
+  const storeName = settings.store_name || 'Tsamara Florist';
+  const subject = '[' + storeName + '] Recap Bulanan ' + data.month;
+
+  const topHtml = data.top_items.length
+    ? '<ol style="margin:6px 0 0;padding-left:18px;font-size:13px;">' +
+      data.top_items.map(function(i) { return '<li>' + i.name + ' — ' + i.qty + ' unit (' + formatRp_(i.total) + ')</li>'; }).join('') + '</ol>'
+    : '<p style="font-size:13px;color:#64748b;">Belum ada data item.</p>';
+
+  const html = '<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:18px;background:#f4f8f6;">' +
+    '<div style="background:#ffffff;border-radius:14px;padding:22px;border:1px solid #d1e3db;">' +
+    '<h2 style="margin:0 0 4px;color:#146346;">Recap Bulanan — ' + storeName + '</h2>' +
+    '<p style="margin:0 0 14px;font-size:13px;color:#64748b;">Periode: <strong>' + data.month + '</strong> · Diminta oleh: ' + session.user.name + '</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px;">' +
+    '<tr><td style="padding:4px 0;">Jumlah Transaksi</td><td style="text-align:right;font-weight:600;">' + data.tx_count + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Omzet Kotor</td><td style="text-align:right;">' + formatRp_(data.omzet_kotor) + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Total Diskon</td><td style="text-align:right;color:#dc2626;">− ' + formatRp_(data.total_diskon) + '</td></tr>' +
+    '<tr><td style="padding:6px 0;font-weight:700;color:#146346;border-top:2px solid #146346;">Omzet Bersih</td><td style="padding:6px 0;text-align:right;font-weight:700;color:#146346;border-top:2px solid #146346;">' + formatRp_(data.omzet_bersih) + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Rata-rata Nota</td><td style="text-align:right;">' + formatRp_(data.rata_rata_nota) + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Tunai / QRIS / Transfer</td><td style="text-align:right;">' + formatRp_(data.metode.Tunai) + ' / ' + formatRp_(data.metode.QRIS) + ' / ' + formatRp_(data.metode.Transfer) + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Arus Kas Keluar (Ops / Kulakan / Setor)</td><td style="text-align:right;">' + formatRp_(data.kas.operasional) + ' / ' + formatRp_(data.kas.kulakan) + ' / ' + formatRp_(data.kas.setor_pemilik) + '</td></tr>' +
+    '<tr><td style="padding:4px 0;">Selisih Kas Tutup Shift</td><td style="text-align:right;">' + formatRp_(data.selisih_kas) + '</td></tr>' +
+    (data.hasHppData ? '<tr><td style="padding:4px 0;font-weight:700;">Laba Kotor</td><td style="text-align:right;font-weight:700;color:#15803d;">' + formatRp_(data.laba_kotor) + '</td></tr>' : '') +
+    '<tr><td style="padding:4px 0;">Stok Kritis Saat Ini</td><td style="text-align:right;">Habis: ' + data.stok_kritis.habis + ' · Menipis: ' + data.stok_kritis.menipis + '</td></tr>' +
+    '</table>' +
+    '<h4 style="margin:14px 0 4px;color:#146346;">Top 5 Barang Terlaris</h4>' + topHtml +
+    '</div></div>';
+
+  return sendMailWithLog_('RECAP_BULANAN', to, subject, html, data.month);
 }
 
 function sendMailWithLog_(tipe, to, subject, htmlBody, refId) {
@@ -1458,8 +1639,22 @@ function buildShiftReportHtml_(d) {
     : '<p style="margin:4px 0 0;font-size:13px;color:#64748b;">Tidak ada pengeluaran.</p>';
 
   const lowStockHtml = d.lowStock.length
-    ? '<h4 style="margin:16px 0 6px;color:#b45309;">Stok Menipis (' + d.lowStock.length + ')</h4><ul style="margin:0;padding-left:18px;font-size:13px;">' +
-      d.lowStock.slice(0, 15).map(function(i) { return '<li>' + i.name + (i.varian && i.varian !== '-' ? ' · ' + i.varian : '') + ' — sisa ' + i.stok + ' ' + i.satuan + '</li>'; }).join('') + '</ul>'
+    ? (function() {
+        const habis = d.lowStock.filter(function(i) { return i.stok_minimum > 0 && i.stok === 0; });
+        const menipis = d.lowStock.filter(function(i) { return i.stok_minimum > 0 && i.stok > 0 && i.stok <= i.stok_minimum; });
+        let out = '';
+        if (habis.length) {
+          out += '<h4 style="margin:14px 0 4px;color:#dc2626;">Stok Habis (' + habis.length + ')</h4><ul style="margin:0;padding-left:18px;font-size:13px;">' +
+            habis.slice(0, 10).map(function(i) { return '<li>' + i.name + (i.varian && i.varian !== '-' ? ' · ' + i.varian : '') + '</li>'; }).join('') +
+            (habis.length > 10 ? '<li><em>+ ' + (habis.length - 10) + ' lainnya</em></li>' : '') + '</ul>';
+        }
+        if (menipis.length) {
+          out += '<h4 style="margin:14px 0 4px;color:#b45309;">Stok Menipis (' + menipis.length + ')</h4><ul style="margin:0;padding-left:18px;font-size:13px;">' +
+            menipis.slice(0, 10).map(function(i) { return '<li>' + i.name + (i.varian && i.varian !== '-' ? ' · ' + i.varian : '') + ' — sisa ' + i.stok + ' ' + i.satuan + '</li>'; }).join('') +
+            (menipis.length > 10 ? '<li><em>+ ' + (menipis.length - 10) + ' lainnya</em></li>' : '') + '</ul>';
+        }
+        return out;
+      })()
     : '';
 
   return '<div style="font-family:Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:20px;background:#f4f8f6;">' +

@@ -5,7 +5,7 @@
 // - Skip total untuk API call ke Apps Script
 // ============================================================
 
-const CACHE_VERSION = 'v2.1.0';
+const CACHE_VERSION = 'v2.2.0';
 const CACHE_NAME = 'tsamara-' + CACHE_VERSION;
 
 const PRECACHE = [
@@ -46,12 +46,14 @@ const PRECACHE = [
   '/js/modules/kulakan.js',
   '/js/modules/pesanan.js',
   '/js/modules/shift.js',
+  '/js/modules/recap.js',
   '/styles/pages/inventori.css',
   '/styles/pages/kasir.css',
   '/styles/pages/riwayat.css',
   '/styles/pages/kulakan.css',
   '/styles/pages/pesanan.css',
-  '/styles/pages/shift.css'
+  '/styles/pages/shift.css',
+  '/styles/pages/recap.css'
 ];
 
 // ============================================================

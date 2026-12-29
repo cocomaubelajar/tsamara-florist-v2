@@ -11,7 +11,7 @@ import { on } from '../core/events.js';
 import {
   escapeHtml, formatRp, createUniqueId,
   formatDateLong, formatTime, formatDateKey, normalizeWaPhone,
-  normalizeSearch
+  normalizeSearch, formatWaktuBersih, printReceipt
 } from '../core/utils.js';
 import { STORE_WA_NUMBER, CATEGORIES } from '../core/config.js';
 import { toastInfo, toastSuccess, toastError } from '../components/toast.js';
@@ -28,6 +28,7 @@ let paymentMethod = 'Tunai';
 let diskon = 0;
 let cashReceived = 0;
 let customerName = '';
+let customerWa = '';
 let customerEmail = '';
 let selectedKategori = 'Semua';
 let wired = false;
@@ -103,6 +104,24 @@ function wireOnce() {
 
   document.getElementById('kasirCustomerName')?.addEventListener('input', (e) => {
     customerName = e.target.value;
+  });
+
+  document.getElementById('kasirPayMethods')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pay]');
+    if (!btn) return;
+    paymentMethod = btn.dataset.pay;
+    document.querySelectorAll('#kasirPayMethods .kasir-pay-btn').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+    const sel = document.getElementById('kasirPaymentMethod');
+    if (sel) sel.value = paymentMethod;
+    updateTotals();
+  });
+
+  document.getElementById('kasirCustomerWa')?.addEventListener('input', (e) => {
+    customerWa = e.target.value.trim();
   });
 
   document.getElementById('kasirCustomerEmail')?.addEventListener('input', (e) => {
@@ -211,7 +230,10 @@ function renderProductCard(item) {
     <button type="button" class="kasir-product-card" data-product-id="${escapeHtml(item.id)}">
       <div class="kasir-product-name">${escapeHtml(item.name)}</div>
       ${item.varian && item.varian !== '-' ? `<div class="kasir-product-variant">${escapeHtml(item.varian)}</div>` : ''}
-      <div class="kasir-product-price">${isFlexible ? 'Harga fleksibel' : formatRp(item.harga_jual)}</div>
+      <div class="kasir-product-price">
+        ${formatRp(item.harga_jual)}
+        ${isFlexible ? '<span class="badge badge-warning" style="margin-left:4px;font-size:0.65rem;">Fleksibel</span>' : ''}
+      </div>
       <div class="kasir-product-stock ${isLowStock ? 'is-low' : ''}">
         ${isCustom ? '∞ tersedia' : `Stok: ${item.stok}`}
       </div>
@@ -377,6 +399,19 @@ function addToCartById(id) {
   saveCart();
   renderCart();
   updateTotals();
+
+  // Auto-fokus ke input harga untuk item non-katalog Rp 0
+  if ((product.sku === 'TNM-CUSTOM' || product.harga_fleksibel === 'Ya') && Number(product.harga_jual) === 0) {
+    const idx = cart.findIndex(c => String(c.id) === String(id));
+    if (idx >= 0) {
+      openCart();
+      setTimeout(() => {
+        const inp = document.querySelector(`.kasir-cart-price-input[data-price-idx="${idx}"]`);
+        inp?.focus();
+        inp?.select();
+      }, 120);
+    }
+  }
 }
 
 function changeQty(idx, delta) {
@@ -463,6 +498,7 @@ async function checkout() {
     total: total,
     cashReceived: cashReceived,
     customers: customerName.trim(),
+    noWa: customerWa.trim(),
     email: customerEmail.trim()
   };
 
@@ -483,6 +519,7 @@ async function checkout() {
   diskon = 0;
   cashReceived = 0;
   customerName = '';
+  customerWa = '';
   customerEmail = '';
   paymentMethod = 'Tunai';
   saveCart();
@@ -516,6 +553,7 @@ async function checkout() {
     paymentMethod: snapshot.paymentMethod,
     cashReceived: snapshot.cashReceived,
     customers: snapshot.customers,
+    noWa: snapshot.noWa,
     email: snapshot.email,
     idPesanan: pesananIdsToMark[0] || ''
   };
@@ -597,12 +635,19 @@ function resetInputs() {
   const cashInput = document.getElementById('kasirCashReceived');
   const paymentSelect = document.getElementById('kasirPaymentMethod');
   const nameInput = document.getElementById('kasirCustomerName');
+  const waInput = document.getElementById('kasirCustomerWa');
   const emailInput = document.getElementById('kasirCustomerEmail');
   if (diskonInput) diskonInput.value = '';
   if (cashInput) cashInput.value = '';
   if (paymentSelect) paymentSelect.value = 'Tunai';
   if (nameInput) nameInput.value = '';
+  if (waInput) waInput.value = '';
   if (emailInput) emailInput.value = '';
+  document.querySelectorAll('#kasirPayMethods .kasir-pay-btn').forEach(b => {
+    const active = b.dataset.pay === 'Tunai';
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
 }
 
 // ============================================================
@@ -716,10 +761,12 @@ function showStrukModal() {
 
   modal.querySelectorAll('[data-struk-action]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const action = btn.dataset.strukAction;
-      if (action === 'print') printStruk(t);
-      else if (action === 'wa') showWAInput(t, modal);
-      else if (action === 'email') showEmailInput(t, modal);
+    const action = btn.dataset.strukAction;
+    if (action === 'print') {
+      const res = printReceipt(t);
+      toastInfo(res.message || 'Printer belum diatur');
+    } else if (action === 'wa') showWAInput(t, modal);
+    else if (action === 'email') showEmailInput(t, modal);
     });
   });
 }
@@ -845,31 +892,20 @@ function openWA(t, phone) {
 
 function buildWAMessage(t) {
   const lines = [];
-  lines.push('🌸 TSAMARA FLORIST');
-  lines.push(`${t.date} · ${t.time}`);
-  lines.push(`Petugas: ${t.petugas}`);
-  lines.push(`No: ${t.receiptNo}`);
-  lines.push('━━━━━━━━━━━━━━');
+  lines.push(`*TSAMARA FLORIST* · ${t.receiptNo}`);
+  lines.push(`${formatWaktuBersih(t.isoDate) || t.time} WIB · ${t.petugas}`);
+  lines.push('---');
   t.items.forEach(it => {
     const nameLine = it.varian && it.varian !== '-'
-      ? `${it.name} · ${it.varian}`
+      ? `${it.name} (${it.varian})`
       : it.name;
-    lines.push(`• ${nameLine}`);
-    lines.push(`  ${it.qty} × ${formatRp(it.price)} = ${formatRp(it.total)}`);
+    lines.push(`• ${nameLine} x${it.qty} = ${formatRp(it.total)}`);
   });
-  lines.push('━━━━━━━━━━━━━━');
-  lines.push(`Subtotal: ${formatRp(t.subtotal)}`);
-  if (t.diskon > 0) {
-    lines.push(`Diskon: -${formatRp(t.diskon)}`);
-  }
-  lines.push(`*TOTAL: ${formatRp(t.total)}*`);
-  lines.push(`Pembayaran: ${t.paymentMethod}`);
-  if (t.change !== null) {
-    lines.push(`Uang Diterima: ${formatRp(t.cashReceived)}`);
-    lines.push(`Kembalian: ${formatRp(t.change)}`);
-  }
-  lines.push('━━━━━━━━━━━━━━');
-  lines.push('Terima kasih telah berbelanja! 🌱');
+  lines.push('---');
+  if (t.diskon > 0) lines.push(`Diskon: -${formatRp(t.diskon)}`);
+  lines.push(`*Total: ${formatRp(t.total)}* (${t.paymentMethod})`);
+  lines.push('');
+  lines.push('Lihat struk selengkapnya di email.');
   return lines.join('\n');
 }
 

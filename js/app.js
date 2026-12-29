@@ -27,6 +27,7 @@ import * as kasir from './modules/kasir.js';
 import * as kulakan from './modules/kulakan.js';
 import * as pesanan from './modules/pesanan.js';
 import * as shift from './modules/shift.js';
+import * as recap from './modules/recap.js';
 
 // ============================================================
 // BOOT
@@ -65,6 +66,7 @@ async function boot() {
     kulakan.init();
     pesanan.init();
     shift.init();
+    recap.init();
 
     // 6. Register routes
     registerRoutes();
@@ -146,6 +148,7 @@ function registerRoutes() {
   router.register('/inventori', () => showPage('inventori'));
   router.register('/riwayat', () => showPage('riwayat'));
   router.register('/shift', () => showPage('shift'));
+  router.register('/recap', () => showPage('recap'));
 }
 
 function showPage(pageName) {
@@ -211,33 +214,69 @@ function updateNavIndicator(pageName) {
 
 function wireMoreMenu() {
   document.getElementById('moreMenuBtn')?.addEventListener('click', openMoreMenu);
+  on('queue:changed', updateMoreBadge);
+  on('state:pesanan', updateMoreBadge);
+  on('sync:completed', updateMoreBadge);
+  updateMoreBadge();
+}
+
+function updateMoreBadge() {
+  const dot = document.getElementById('moreMenuBadgeDot');
+  if (!dot) return;
+  const pendingQueue = queue.getPendingCount() + queue.getFailedCount();
+  const pesanan = state.get('pesanan') || [];
+  const endToday = new Date();
+  endToday.setHours(23, 59, 59, 999);
+  const dueOrders = pesanan.filter(p => {
+    if (String(p.status).toLowerCase() === 'sudah') return false;
+    if (!p.tanggal) return false;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(p.tanggal) ? new Date(p.tanggal + 'T12:00:00') : new Date(p.tanggal);
+    return !isNaN(d.getTime()) && d <= endToday;
+  }).length;
+  dot.hidden = (pendingQueue + dueOrders) === 0;
 }
 
 function openMoreMenu() {
-  const isMobile = window.innerWidth < 840;
   const theme = state.get('theme') || 'light';
   const session = state.get('session');
+  const isAdmin = state.isAdmin();
 
   const content = `
     <div style="display:flex; flex-direction:column; gap:8px;">
-      <button type="button" class="btn btn-secondary btn-full" data-more="shift">
-        <span class="icon-slot">${renderIcon('store', { size: 18 })}</span>
-        <span>Tutup Shift</span>
+      <button type="button" class="btn btn-outline btn-full" data-more="riwayat">
+        <span class="icon-slot">${renderIcon('history', { size: 18 })}</span>
+        <span>Transaksi</span>
       </button>
-      ${isMobile ? `
-        <button type="button" class="btn btn-outline btn-full" data-more="theme">
-          <span class="icon-slot">${renderIcon(theme === 'dark' ? 'sun' : 'moon', { size: 18 })}</span>
-          <span>Ganti ke Tema ${theme === 'dark' ? 'Terang' : 'Gelap'}</span>
-        </button>
+      <button type="button" class="btn btn-outline btn-full" data-more="shift">
+        <span class="icon-slot">${renderIcon('store', { size: 18 })}</span>
+        <span>Tutup Kios &amp; Kas Laci</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-full" data-more="pesanan">
+        <span class="icon-slot">${renderIcon('clipboard-list', { size: 18 })}</span>
+        <span>Pesanan Customer</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-full" data-more="kulakan">
+        <span class="icon-slot">${renderIcon('list', { size: 18 })}</span>
+        <span>Kulakan</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-full" data-more="recap">
+        <span class="icon-slot">${renderIcon('calendar', { size: 18 })}</span>
+        <span>Recap Bulanan</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-full" data-more="theme">
+        <span class="icon-slot">${renderIcon(theme === 'dark' ? 'sun' : 'moon', { size: 18 })}</span>
+        <span>Tema ${theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+      </button>
+      ${isAdmin ? `
         <button type="button" class="btn btn-outline btn-full" data-more="account">
           <span class="icon-slot">${renderIcon('user-shield', { size: 18 })}</span>
-          <span>Info Akun & Hak Akses</span>
-        </button>
-        <button type="button" class="btn btn-danger btn-full" data-more="logout">
-          <span class="icon-slot">${renderIcon('log-out', { size: 18 })}</span>
-          <span>Keluar / Ganti Akun</span>
+          <span>Akun &amp; Pengaturan</span>
         </button>
       ` : ''}
+      <button type="button" class="btn btn-danger btn-full" data-more="logout">
+        <span class="icon-slot">${renderIcon('log-out', { size: 18 })}</span>
+        <span>Keluar</span>
+      </button>
     </div>
     ${session ? `<p style="margin-top:12px; font-size:0.75rem; color:var(--text-muted); text-align:center;">
       Login sebagai: <strong>${session.user?.name || '-'}</strong>
@@ -252,22 +291,14 @@ function openMoreMenu() {
   });
   if (!modal) return;
 
-  modal.querySelector('[data-more="shift"]')?.addEventListener('click', () => {
-    closeModal();
-    router.navigate('/shift');
-  });
-  modal.querySelector('[data-more="theme"]')?.addEventListener('click', () => {
-    closeModal();
-    toggleTheme();
-  });
-  modal.querySelector('[data-more="account"]')?.addEventListener('click', () => {
-    closeModal();
-    auth.openAccountModal();
-  });
-  modal.querySelector('[data-more="logout"]')?.addEventListener('click', () => {
-    closeModal();
-    auth.logout();
-  });
+  modal.querySelector('[data-more="riwayat"]')?.addEventListener('click', () => { closeModal(); router.navigate('/riwayat'); });
+  modal.querySelector('[data-more="shift"]')?.addEventListener('click', () => { closeModal(); router.navigate('/shift'); });
+  modal.querySelector('[data-more="pesanan"]')?.addEventListener('click', () => { closeModal(); router.navigate('/pesanan'); });
+  modal.querySelector('[data-more="kulakan"]')?.addEventListener('click', () => { closeModal(); router.navigate('/kulakan'); });
+  modal.querySelector('[data-more="recap"]')?.addEventListener('click', () => { closeModal(); router.navigate('/recap'); });
+  modal.querySelector('[data-more="theme"]')?.addEventListener('click', () => { closeModal(); toggleTheme(); });
+  modal.querySelector('[data-more="account"]')?.addEventListener('click', () => { closeModal(); auth.openAccountModal(); });
+  modal.querySelector('[data-more="logout"]')?.addEventListener('click', () => { closeModal(); auth.logout(); });
 }
 
 // ============================================================

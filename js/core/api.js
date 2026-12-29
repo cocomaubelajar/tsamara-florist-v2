@@ -177,5 +177,10 @@ export const shift = {
 };
 
 export const email = {
-  sendReceipt: (txId, to) => apiPost('email_send_receipt', { tx_id: txId, to })
+  sendReceipt: (txId, to) => apiPost('email_send_receipt', { tx_id: txId, to }),
+  sendRecap: (month) => apiPost('email_send_recap', { month })
+};
+
+export const recap = {
+  monthly: (month) => apiGet('recap_monthly', { month })
 };

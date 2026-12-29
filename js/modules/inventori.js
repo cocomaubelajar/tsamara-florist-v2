@@ -26,8 +26,20 @@ const filter = {
   status: 'Aktif'
 };
 
+const PAGE_SIZE = 24;
+let visibleLimit = PAGE_SIZE;
 let wired = false;
 let activeModal = null;
+const failedImgSkus = new Set();
+
+function stockPhotoHtml(sku, name, large = false) {
+  const safeSku = escapeHtml(sku || '');
+  const cls = large ? 'inv-detail-photo' : 'inv-thumb';
+  if (!sku || failedImgSkus.has(sku)) {
+    return `<div class="${cls} is-placeholder" aria-hidden="true">${escapeHtml((name || '?').slice(0, 1).toUpperCase())}</div>`;
+  }
+  return `<img class="${cls}" src="assets/stok/${safeSku}.webp" alt="${escapeHtml(name || sku)}" width="${large ? 320 : 56}" height="${large ? 320 : 56}" loading="lazy" decoding="async" data-sku-img="${safeSku}">`;
+}
 
 // ============================================================
 // INIT
@@ -44,6 +56,12 @@ export function init() {
 
   on('page:show', ({ page }) => {
     if (page === 'inventori') {
+      const preset = state.get('inventoriFilterPreset');
+      if (preset === 'kritis') {
+        filter.status = 'Kritis';
+        filter.kategori = 'Semua';
+        state.clear('inventoriFilterPreset');
+      }
       wireOnce();
       renderAll();
     }
@@ -73,17 +91,38 @@ function wireOnce() {
   if (searchInput) {
     searchInput.addEventListener('input', debounce((e) => {
       filter.search = e.target.value.trim();
+      visibleLimit = PAGE_SIZE;
       renderList();
-    }, 200));
+    }, 180));
   }
 
   const root = document.getElementById('inventoriRoot');
   if (!root) return;
 
+  // Placeholder fallback tanpa loop request ulang
+  root.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img && img.tagName === 'IMG' && img.dataset.skuImg) {
+      const sku = img.dataset.skuImg;
+      failedImgSkus.add(sku);
+      const ph = document.createElement('div');
+      ph.className = img.className + ' is-placeholder';
+      ph.textContent = (img.alt || '?').slice(0, 1).toUpperCase();
+      img.replaceWith(ph);
+    }
+  }, true);
+
   root.addEventListener('click', (e) => {
+    if (e.target.closest('#inventoriLoadMoreBtn')) {
+      visibleLimit += PAGE_SIZE;
+      renderList();
+      return;
+    }
+
     const katChip = e.target.closest('[data-kategori]');
     if (katChip) {
       filter.kategori = katChip.dataset.kategori;
+      visibleLimit = PAGE_SIZE;
       renderChips();
       renderList();
       return;
@@ -92,6 +131,7 @@ function wireOnce() {
     const statusChip = e.target.closest('[data-status]');
     if (statusChip) {
       filter.status = statusChip.dataset.status;
+      visibleLimit = PAGE_SIZE;
       renderChips();
       renderList();
       return;
@@ -116,6 +156,11 @@ function wireOnce() {
       if (!state.isAdmin()) return toastError('Hanya admin yang dapat mengubah status');
       toggleStatus(toggleBtn.dataset.toggleId);
       return;
+    }
+
+    const detailCard = e.target.closest('[data-detail-id]');
+    if (detailCard) {
+      openDetailSheet(detailCard.dataset.detailId);
     }
   });
 }
@@ -143,6 +188,7 @@ function renderChips() {
   if (statusEl) {
     const opts = [
       { value: 'Aktif', label: 'Aktif' },
+      { value: 'Kritis', label: 'Habis / Menipis' },
       { value: 'Nonaktif', label: 'Nonaktif' },
       { value: 'Semua', label: 'Semua' }
     ];
@@ -166,7 +212,9 @@ function renderList() {
   if (addBtn) addBtn.hidden = !isAdmin;
 
   const filtered = inventory.filter(item => {
-    if (filter.status !== 'Semua' && item.status !== filter.status) return false;
+    if (filter.status === 'Kritis') {
+      if (item.status !== 'Aktif' || item.sku === 'TNM-CUSTOM' || Number(item.stok_minimum) <= 0 || Number(item.stok) > Number(item.stok_minimum)) return false;
+    } else if (filter.status !== 'Semua' && item.status !== filter.status) return false;
     if (filter.kategori !== 'Semua' && item.kategori_utama !== filter.kategori) return false;
     if (filter.search) {
       const q = filter.search.toLowerCase();
@@ -194,7 +242,59 @@ function renderList() {
     return;
   }
 
-  listEl.innerHTML = filtered.map(item => renderCard(item, isAdmin)).join('');
+  const visible = filtered.slice(0, visibleLimit);
+  const remaining = filtered.length - visible.length;
+  listEl.innerHTML = visible.map(item => renderCard(item, isAdmin)).join('') +
+    (remaining > 0 ? `<button type="button" class="btn btn-outline btn-full inv-load-more" id="inventoriLoadMoreBtn">Muat lagi (${remaining} tersisa)</button>` : '');
+}
+
+function openDetailSheet(itemId) {
+  const item = (state.get('inventory') || []).find(x => String(x.id) === String(itemId));
+  if (!item) return;
+  const isAdmin = state.isAdmin();
+  const isFlex = item.harga_fleksibel === 'Ya' || item.sku === 'TNM-CUSTOM';
+  const hasCare = [item.penempatan, item.kebutuhan_cahaya, item.penyiraman].some(v => v && v !== '-');
+
+  const content = `
+    <div class="inv-detail-top">
+      ${stockPhotoHtml(item.sku, item.name, true)}
+      <div class="inv-detail-head">
+        <div class="inv-detail-name">${escapeHtml(item.name)}${item.varian && item.varian !== '-' ? ` · ${escapeHtml(item.varian)}` : ''}</div>
+        ${item.nama_resmi && item.nama_resmi !== '-' ? `<div class="inv-detail-official">${escapeHtml(item.nama_resmi)}</div>` : ''}
+        <div class="inv-card-sku">${escapeHtml(item.sku)}</div>
+        <div class="inv-detail-price tabular-nums">${formatRp(item.harga_jual)} ${isFlex ? badge('Fleksibel', 'warning') : ''}</div>
+        <div class="inv-detail-stock">Stok: <strong>${item.sku === 'TNM-CUSTOM' ? '∞' : item.stok}</strong> / min ${item.stok_minimum || 0} ${escapeHtml(item.satuan || '')}</div>
+      </div>
+    </div>
+    <div class="inv-detail-specs">
+      <div><span>Wadah</span><strong>${escapeHtml(item.wadah || '-')}</strong></div>
+      <div><span>Ukuran</span><strong>${escapeHtml(item.ukuran || '-')}</strong></div>
+      <div><span>Bahan / Warna</span><strong>${escapeHtml(item.bahan_warna || '-')}</strong></div>
+      <div><span>Kondisi / Grade</span><strong>${escapeHtml(item.kondisi_grade || 'Reguler')}</strong></div>
+    </div>
+    ${hasCare ? `
+      <div class="inv-detail-care">
+        <div class="inv-stat-label" style="margin-bottom:4px;">Perawatan</div>
+        <div>Penempatan: <strong>${escapeHtml(item.penempatan || '-')}</strong> · Cahaya: <strong>${escapeHtml(item.kebutuhan_cahaya || '-')}</strong> · Siram: <strong>${escapeHtml(item.penyiraman || '-')}</strong></div>
+      </div>
+    ` : ''}
+    ${item.catatan && item.catatan !== '-' ? `<p class="inv-detail-note">${escapeHtml(item.catatan)}</p>` : ''}
+  `;
+
+  const actions = [
+    { label: '+ Keranjang', variant: 'primary', onClick: () => { window.location.hash = '#/kasir'; } },
+    { label: 'Catat Kulakan', variant: 'secondary', onClick: () => { window.location.hash = '#/kulakan'; } }
+  ];
+  if (isAdmin) {
+    actions.push({ label: 'Edit', variant: 'outline', onClick: () => openFormModal(item.id) });
+  }
+
+  openModal({
+    title: 'Detail Produk',
+    content,
+    dismissible: true,
+    actions
+  });
 }
 
 function renderCard(item, isAdmin) {
@@ -217,13 +317,16 @@ function renderCard(item, isAdmin) {
   if (isCustom) badges.push(badge('Tanpa stok', 'info'));
 
   return `
-    <div class="inv-card">
-      <div class="inv-card-head">
-        <div class="inv-card-title">
-          <strong>${escapeHtml(item.name)}</strong>
-          ${item.varian && item.varian !== '-' ? `<span class="text-secondary"> · ${escapeHtml(item.varian)}</span>` : ''}
+    <div class="inv-card" data-detail-id="${escapeHtml(item.id)}">
+      <div class="inv-card-top">
+        ${stockPhotoHtml(item.sku, item.name, false)}
+        <div class="inv-card-head">
+          <div class="inv-card-title">
+            <strong>${escapeHtml(item.name)}</strong>
+            ${item.varian && item.varian !== '-' ? `<span class="text-secondary"> · ${escapeHtml(item.varian)}</span>` : ''}
+          </div>
+          <div class="inv-card-sku">${escapeHtml(item.sku || '-')}</div>
         </div>
-        <div class="inv-card-sku">${escapeHtml(item.sku || '-')}</div>
       </div>
       <div class="inv-card-badges">${badges.join('')}</div>
       <div class="inv-card-stats">
