@@ -6,6 +6,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .riwayat-header {
@@ -34,15 +38,16 @@
 }
 
 .riwayat-filter-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  align-items: end;
+  width: 100%;
 }
 
 .riwayat-filter-field {
-  flex: 1;
-  min-width: 110px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .riwayat-filter-field label {
@@ -51,8 +56,27 @@
 }
 
 .riwayat-filter-field input[type="date"] {
-  padding: 8px 10px;
-  font-size: 0.875rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 8px;
+  font-size: 0.84rem;
+}
+
+#riwayatClearFilter {
+  grid-column: 1 / -1;
+  min-height: 40px;
+}
+
+@media (min-width: 560px) {
+  .riwayat-filter-row {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  #riwayatClearFilter {
+    grid-column: auto;
+    min-height: 42px;
+  }
 }
 
 #riwayatSearch {
@@ -62,34 +86,39 @@
 /* List */
 .riwayat-list {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 @media (min-width: 720px) {
   .riwayat-list {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Card */
 .riwayat-card {
   background: var(--surface);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: 15px;
+  padding: 14px;
   text-align: left;
   cursor: pointer;
-  transition: transform var(--t-fast), box-shadow var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+  transition: transform var(--t-fast), opacity var(--t-fast);
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-family: inherit;
   color: inherit;
   width: 100%;
-  box-shadow: var(--shadow-md);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .riwayat-card:hover {
@@ -180,9 +209,17 @@
 .riwayat-detail-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   font-size: 0.875rem;
-  gap: 8px;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.riwayat-detail-row strong {
+  overflow-wrap: anywhere;
+  text-align: right;
+  min-width: 0;
 }
 
 .riwayat-detail-row > span:first-child {

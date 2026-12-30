@@ -216,63 +216,73 @@
               <button type="button" class="kasir-cart-close" id="kasirCartClose" aria-label="Tutup keranjang">×</button>
             </div>
 
-            <div class="kasir-cart-items" id="kasirCartItems"></div>
+            <div class="kasir-cart-body">
+              <div class="kasir-cart-items" id="kasirCartItems"></div>
 
-            <div class="kasir-cart-summary">
-              <div class="kasir-summary-row">
-                <span>Subtotal</span>
-                <strong id="kasirSubtotal">Rp 0</strong>
+              <div class="kasir-cart-summary">
+                <div class="kasir-summary-row">
+                  <span>Subtotal</span>
+                  <strong id="kasirSubtotal">Rp 0</strong>
+                </div>
+                <div class="kasir-summary-row">
+                  <label for="kasirDiskon">Diskon (Rp)</label>
+                  <input type="number" id="kasirDiskon" placeholder="0" min="0" inputmode="numeric">
+                </div>
               </div>
-              <div class="kasir-summary-row">
-                <label for="kasirDiskon">Diskon (Rp)</label>
-                <input type="number" id="kasirDiskon" placeholder="0" min="0" inputmode="numeric">
+
+              <div class="kasir-payment">
+                <div class="form-field">
+                  <label>Metode Pembayaran</label>
+                  <div class="kasir-pay-methods" id="kasirPayMethods" role="radiogroup" aria-label="Metode Pembayaran">
+                    <button type="button" class="kasir-pay-btn active" data-pay="Tunai" aria-pressed="true">Tunai</button>
+                    <button type="button" class="kasir-pay-btn" data-pay="QRIS" aria-pressed="false">QRIS</button>
+                    <button type="button" class="kasir-pay-btn" data-pay="Transfer" aria-pressed="false">Transfer</button>
+                  </div>
+                  <select id="kasirPaymentMethod" hidden>
+                    <option value="Tunai">Tunai</option>
+                    <option value="QRIS">QRIS</option>
+                    <option value="Transfer">Transfer</option>
+                  </select>
+                </div>
+                <div class="form-field" id="kasirCashField">
+                  <label for="kasirCashReceived">Uang Diterima (Rp)</label>
+                  <input type="number" id="kasirCashReceived" placeholder="Opsional" min="0" inputmode="numeric">
+                </div>
+                <div class="kasir-change" id="kasirChange" hidden>
+                  <span>Kembalian</span>
+                  <strong id="kasirChangeAmount">Rp 0</strong>
+                </div>
+
+                <details class="kasir-optional-details">
+                  <summary>Data pembeli &amp; email struk (opsional)</summary>
+                  <div class="kasir-optional-body">
+                    <div class="form-field">
+                      <label for="kasirCustomerName">Nama Pelanggan</label>
+                      <input type="text" id="kasirCustomerName" placeholder="Nama pembeli" autocomplete="off">
+                    </div>
+                    <div class="form-field">
+                      <label for="kasirCustomerWa">No. WA Pembeli</label>
+                      <input type="tel" id="kasirCustomerWa" placeholder="08xx-xxxx-xxxx" inputmode="tel" autocomplete="off">
+                    </div>
+                    <div class="form-field">
+                      <label for="kasirCustomerEmail">Email Struk</label>
+                      <input type="email" id="kasirCustomerEmail" placeholder="email@contoh.com" autocomplete="off">
+                    </div>
+                  </div>
+                </details>
               </div>
+            </div>
+
+            <div class="kasir-cart-footer">
               <div class="kasir-summary-row kasir-summary-total">
                 <strong>Total</strong>
                 <strong id="kasirTotal">Rp 0</strong>
               </div>
+              <button type="button" class="btn btn-primary btn-full" id="kasirCheckoutBtn" disabled>
+                <span class="icon-slot" data-icon="check" data-size="18"></span>
+                <span>Simpan Transaksi</span>
+              </button>
             </div>
-
-            <div class="kasir-payment">
-              <div class="form-field">
-                <label>Metode Pembayaran</label>
-                <div class="kasir-pay-methods" id="kasirPayMethods" role="radiogroup" aria-label="Metode Pembayaran">
-                  <button type="button" class="kasir-pay-btn active" data-pay="Tunai" aria-pressed="true">Tunai</button>
-                  <button type="button" class="kasir-pay-btn" data-pay="QRIS" aria-pressed="false">QRIS</button>
-                  <button type="button" class="kasir-pay-btn" data-pay="Transfer" aria-pressed="false">Transfer</button>
-                </div>
-                <select id="kasirPaymentMethod" hidden>
-                  <option value="Tunai">Tunai</option>
-                  <option value="QRIS">QRIS</option>
-                  <option value="Transfer">Transfer</option>
-                </select>
-              </div>
-              <div class="form-field" id="kasirCashField">
-                <label for="kasirCashReceived">Uang Diterima (Rp)</label>
-                <input type="number" id="kasirCashReceived" placeholder="Opsional" min="0" inputmode="numeric">
-              </div>
-              <div class="form-field">
-                <label for="kasirCustomerName">Nama Pelanggan (opsional)</label>
-                <input type="text" id="kasirCustomerName" placeholder="Nama pembeli" autocomplete="off">
-              </div>
-              <div class="form-field">
-                <label for="kasirCustomerWa">No. WA Pembeli (opsional)</label>
-                <input type="tel" id="kasirCustomerWa" placeholder="08xx-xxxx-xxxx" inputmode="tel" autocomplete="off">
-              </div>
-              <div class="form-field">
-                <label for="kasirCustomerEmail">Email Struk (opsional)</label>
-                <input type="email" id="kasirCustomerEmail" placeholder="email@contoh.com" autocomplete="off">
-              </div>
-              <div class="kasir-change" id="kasirChange" hidden>
-                <span>Kembalian</span>
-                <strong id="kasirChangeAmount">Rp 0</strong>
-              </div>
-            </div>
-
-            <button type="button" class="btn btn-primary btn-full" id="kasirCheckoutBtn" disabled>
-              <span class="icon-slot" data-icon="check" data-size="18"></span>
-              <span>Simpan Transaksi</span>
-            </button>
           </aside>
         </div>
 

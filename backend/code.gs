@@ -1312,7 +1312,12 @@ function handlePesananUpsert_(body, session) {
 // ==================== TUTUP SHIFT & MAILAPP ====================
 function handleShiftClose_(body, session) {
   const c = body.close || {};
-  const idSesi = String(c.closeId || ('close-' + Utilities.getUuid()));
+  const parsedNow = c.isoDate ? new Date(c.isoDate) : new Date();
+  const now = isNaN(parsedNow.getTime()) ? new Date() : parsedNow;
+  const isoDate = now.toISOString();
+  const dateCompact = Utilities.formatDate(now, TZ, 'yyyyMMdd');
+  const idSesi = String(c.idSesi || '').trim() || ('SESI-' + dateCompact);
+
   const tkSh = getSheet_(SHEETS.TUTUP_KIOS);
   const keuSh = getSheet_(SHEETS.KEUANGAN);
 
@@ -1323,10 +1328,6 @@ function handleShiftClose_(body, session) {
     }
   }
 
-  const now = c.isoDate ? new Date(c.isoDate) : new Date();
-  const isoDate = now.toISOString();
-  const dateCompact = Utilities.formatDate(now, TZ, 'yyyyMMdd');
-  const idSesi = String(c.idSesi || '').trim() || ('SESI-' + dateCompact);
   const modal = Math.max(0, num_(c.modal));
   const tunai = Math.max(0, num_(c.penghasilanTunai !== undefined ? c.penghasilanTunai : c.penghasilan));
   const nonTunai = Math.max(0, num_(c.penghasilanNonTunai));

@@ -5,7 +5,7 @@
 // - Skip total untuk API call ke Apps Script
 // ============================================================
 
-const CACHE_VERSION = 'v2.2.0';
+const CACHE_VERSION = 'v2.2.1';
 const CACHE_NAME = 'tsamara-' + CACHE_VERSION;
 
 const PRECACHE = [
